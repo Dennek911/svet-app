@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Свет · 4.1</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{margin:0;padding:12px 16px 24px;background:#0e141a;color:#fff;font-family:system-ui,sans-serif}
+#status{border-radius:18px;padding:18px;text-align:center;background:#1c2733}
+#status.off{background:rgba(204,112,112,.28)} #status.on{background:rgba(92,138,196,.3)}
+#title{font-weight:700} #big{font-size:44px;font-weight:700;margin:8px 0} .mute{color:#8fa3b5;font-size:13px}
+#tabs{display:flex;background:#1c2733;border-radius:30px;padding:4px;margin:14px 0}
+button{border:0;color:#8fa3b5;background:none;font:inherit;padding:10px;border-radius:26px}
+#tabs button{flex:1} #tabs button.sel{background:rgba(92,138,196,.8);color:#fff;font-weight:700}
+#day{position:relative;height:624px;margin:12px 0}
+.hour{position:absolute;left:0;right:0;border-top:1px solid #2b3a49}
+.hour span{position:absolute;left:0;top:-8px;font-size:12px;color:#8fa3b5;background:#0e141a;padding-right:6px}
+.block{position:absolute;left:52px;right:0;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;overflow:hidden}
+.block.off{background:rgba(204,112,112,.67);font-weight:700} .block.on{background:rgba(92,138,196,.47)}
+#now{position:absolute;left:44px;right:0;height:2px;background:#ffd54a}
+#now b{position:absolute;right:0;top:-10px;background:#ffd54a;color:#1c2733;border-radius:12px;padding:1px 8px;font-size:12px}
+#empty{position:absolute;left:52px;right:0;top:0;bottom:0;background:#1c2733;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#8fa3b5}
+#reload{width:100%;background:#1c2733;color:#fff;font-weight:700;margin-top:8px}
+#info{text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="status"><div id="title">Загрузка…</div><div id="big"></div><div id="sub"></div></div>
+<div id="tabs"><button class="sel"></button><button></button></div>
+<div id="day"></div>
+<button id="reload">⟳ Обновить</button>
+<div id="info" class="mute"></div>
+<script>
+const $ = id => document.getElementById(id);
+const tabs = [...document.querySelectorAll('#tabs button')];
+let data = null, selected = 0, failed = false;
+if (window.Telegram && Telegram.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
+
+function kyiv() {
+  const p = {};
+  new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Kiev', year:'numeric', month:'2-digit',
+    day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23'})
+    .formatToParts(new Date()).forEach(x => p[x.type] = x.value);
+  return {date:`${p.year}-${p.month}-${p.day}`, min:+p.hour * 60 + +p.minute};
+}
+const plus = (date, n) => new Date(Date.parse(date + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const nice = d => d.slice(8) + '.' + d.slice(5, 7);
+const find = date => data && [data.group.today, data.group.tomorrow].find(d => d && d.date.slice(0, 10) === date);
+
+function offs(day) {
+  if (!day || day.status !== 'ScheduleApplies') return null;
+  const out = [];
+  day.slots.filter(s => s.type === 'Definite').sort((a, b) => a.start - b.start).forEach(s => {
+    const last = out[out.length - 1];
+    if (last && last[1] >= s.start) last[1] = Math.max(last[1], s.end); else out.push([s.start, s.end]);
+  });
+  return out;
+}
+
+function status(now) {
+  const box = $('status'), day = find(now.date), list = offs(day);
+  box.className = '';
+  if (!list) {
+    $('title').textContent = day && day.status === 'EmergencyShutdowns' ? 'Экстренные отключения' : 'Нет графика на сегодня';
+    $('big').textContent = ''; $('sub').textContent = failed ? 'Не удалось загрузить данные' : '';
+    return;
+  }
+  const next = offs(find(plus(now.date, 1)));
+  const all = list.concat((next || []).map(([a, b]) => [a + 1440, b + 1440]));
+  const known = next ? 2880 : 1440;
+  let cur = all.find(([a, b]) => a <= now.min && now.min < b);
+  const off = !!cur;
+  let end = off ? cur[1] : (all.find(([a]) => a > now.min) || [known])[0];
+  if (off) all.forEach(([a, b]) => { if (a <= end && b > end) end = b; });
+  const left = end - now.min;
+  box.className = off ? 'off' : 'on';
+  $('title').textContent = off ? 'ПО ГРАФИКУ СВЕТА НЕТ' : 'ПО ГРАФИКУ СВЕТ ЕСТЬ';
+  $('big').textContent = `${Math.floor(left / 60)} ч ${left % 60} мин`;
+  const when = end % 1440 === 0 ? '24:00' : hm(end % 1440);
+  $('sub').textContent = end >= known ? `минимум до ${when}${next ? ' завтра' : ''}, дальше графика нет`
+    : (off ? 'до включения, в ' : 'до отключения, в ') + when + (end >= 1440 ? ' завтра' : '');
+}
+
+function render() {
+  const now = kyiv(), dates = [now.date, plus(now.date, 1)];
+  status(now);
+  tabs.forEach((t, i) => { t.textContent = (i ? 'Завтра, ' : 'Сегодня, ') + nice(dates[i]); t.className = i === selected ? 'sel' : ''; });
+  const day = find(dates[selected]), list = offs(day), y = m => m / 1440 * 624;
+  let html = '';
+  for (let h = 0; h <= 24; h += 2) html += `<div class="hour" style="top:${y(h * 60)}px"><span>${hm(h * 60)}</span></div>`;
+  if (!list) {
+    const text = day && day.status === 'WaitingForSchedule' ? 'график ещё не опубликован'
+      : day && day.status === 'EmergencyShutdowns' ? 'экстренные отключения' : 'графика нет';
+    html += `<div id="empty">${text}</div>`;
+  } else {
+    const edges = [0, ...list.flat(), 1440];
+    for (let i = 0; i < edges.length - 1; i++) {
+      const a = edges[i], b = edges[i + 1], off = i % 2 === 1;
+      if (b <= a) continue;
+      const label = off ? `${hm(a)}–${hm(b)}` : (b - a >= 90 ? 'свет есть' : '');
+      html += `<div class="block ${off ? 'off' : 'on'}" style="top:${y(a) + 1}px;height:${y(b - a) - 2}px">${label}</div>`;
+    }
+    if (selected === 0) html += `<div id="now" style="top:${y(now.min)}px"><b>${hm(now.min)}</b></div>`;
+  }
+  $('day').innerHTML = html;
+  if (data) {
+    const at = new Date(data.fetched * 1000).toLocaleString('ru-RU', {timeZone:'Europe/Kiev', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+    const old = Date.now() / 1000 - data.fetched > 5400;
+    $('info').textContent = (old || failed ? '⚠️ Данные могли устареть. ' : '') + 'Проверено: ' + at;
+  }
+}
+
+async function load() {
+  try {
+    const r = await fetch('data.json?t=' + Date.now(), {cache:'no-store'});
+    if (!r.ok) throw 0;
+    data = await r.json(); failed = false;
+  } catch (e) { failed = true; }
+  render();
+}
+tabs.forEach((t, i) => t.onclick = () => { selected = i; render(); });
+$('reload').onclick = load;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+setInterval(render, 15000);
+load();
+</script>
+</body>
+</html>
