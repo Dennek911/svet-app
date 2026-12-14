@@ -121,7 +121,13 @@ async function load() {
   render();
 }
 tabs.forEach((t, i) => t.onclick = () => { selected = i; render(); });
-$('reload').onclick = load;
+$('reload').onclick = async () => {
+  const b = $('reload');
+  b.disabled = true; b.textContent = 'Обновляю…';
+  await Promise.all([load(), new Promise(r => setTimeout(r, 700))]);
+  b.textContent = failed ? '⚠️ Не получилось' : '✓ Обновлено';
+  setTimeout(() => { b.disabled = false; b.textContent = '⟳ Обновить'; }, 1500);
+};
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
 setInterval(render, 15000);
 load();
