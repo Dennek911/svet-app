@@ -1,0 +1,29 @@
+name: app
+on:
+  push:
+  schedule:
+    - cron: "12,42 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          mkdir site
+          cp index.html site/
+          curl -fsS --retry 3 -A outage-bot/1.0 https://app.yasno.ua/api/blackout-service/public/shutdowns/regions/25/dsos/902/planned-outages -o raw.json
+          jq -e '{fetched: (now | floor), group: (.["4.1"] // error("no group"))}' raw.json > site/data.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
