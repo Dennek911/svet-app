@@ -3,134 +3,149 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Свет · 4.1</title>
+<title>Свет</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-body{margin:0;padding:12px 16px 24px;background:#0e141a;color:#fff;font-family:system-ui,sans-serif}
-#status{border-radius:18px;padding:18px;text-align:center;background:#1c2733}
-#status.off{background:rgba(204,112,112,.28)} #status.on{background:rgba(92,138,196,.3)}
-#title{font-weight:700} #big{font-size:44px;font-weight:700;margin:8px 0} .mute{color:#8fa3b5;font-size:13px}
-#tabs{display:flex;background:#1c2733;border-radius:30px;padding:4px;margin:14px 0}
-button{border:0;color:#8fa3b5;background:none;font:inherit;padding:10px;border-radius:26px}
-#tabs button{flex:1} #tabs button.sel{background:rgba(92,138,196,.8);color:#fff;font-weight:700}
-#day{position:relative;height:624px;margin:12px 0}
-.hour{position:absolute;left:0;right:0;border-top:1px solid #2b3a49}
-.hour span{position:absolute;left:0;top:-8px;font-size:12px;color:#8fa3b5;background:#0e141a;padding-right:6px}
-.block{position:absolute;left:52px;right:0;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;overflow:hidden}
-.block.off{background:rgba(204,112,112,.67);font-weight:700} .block.on{background:rgba(92,138,196,.47)}
-#now{position:absolute;left:44px;right:0;height:2px;background:#ffd54a}
-#now b{position:absolute;right:0;top:-10px;background:#ffd54a;color:#1c2733;border-radius:12px;padding:1px 8px;font-size:12px}
-#empty{position:absolute;left:52px;right:0;top:0;bottom:0;background:#1c2733;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#8fa3b5}
-#reload{width:100%;background:#1c2733;color:#fff;font-weight:700;margin-top:8px}
-#info{text-align:center;margin-top:10px}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html{background:#2c3640}
+body{font-family:Roboto,system-ui,sans-serif;color:#fff;height:var(--tg-viewport-stable-height,100dvh);min-height:560px;display:flex;flex-direction:column;padding:12px 18px 16px;max-width:560px;margin:auto;user-select:none;-webkit-user-select:none}
+#bg{position:fixed;inset:0;z-index:-1;background:#2c3640}
+.off #bg{background:radial-gradient(300px 300px at 90% 10%,#b5694faa,#0000),radial-gradient(320px 340px at 0 45%,#86aedd88,#0000),radial-gradient(300px 300px at 100% 90%,#b5696988,#0000),#522c30}
+.on #bg{background:radial-gradient(300px 300px at 90% 10%,#5f7fae88,#0000),radial-gradient(320px 340px at 0 45%,#86aedd88,#0000),radial-gradient(300px 300px at 100% 90%,#4c6f9d88,#0000),#253b57}
+.warn #bg{background:radial-gradient(300px 300px at 92% 8%,#b8923acc,#0000),radial-gradient(320px 340px at 0 45%,#a08a5599,#0000),radial-gradient(300px 300px at 100% 92%,#9a762eaa,#0000),#43351a}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+header{display:flex;align-items:center}
+#queue{text-align:left}#queue b{font-size:18px;display:flex;align-items:center;gap:6px}#info{font-size:12.5px;opacity:.9;margin-top:2px}
+#src{display:flex;background:#ffffff24;border-radius:20px;margin-left:auto}#src button{padding:9px 12px;border-radius:20px;font-size:13px;font-weight:700}#src .sel{background:#fff;color:#231416}
+#reload{width:44px;height:44px;margin-right:-10px;display:flex;align-items:center;justify-content:center}#reload.busy svg{animation:r .8s linear infinite}@keyframes r{to{transform:rotate(360deg)}}
+[hidden]{display:none!important}
+#card{flex:none;margin-top:12px;border-radius:24px;padding:16px 20px;background:linear-gradient(135deg,#ffffff4d,#ffffff17 55%,#ffffff26);box-shadow:0 8px 18px #0000004d,inset 0 1.5px 0 #ffffff99,inset 0 0 0 1px #ffffff40}
+.warn #card{background:linear-gradient(135deg,#f1dfa5,#dcb84f 55%,#c9a743);color:#231d0c;box-shadow:0 8px 18px #0005,inset 0 0 0 1px #fff6}
+#word{font-size:20px;font-weight:700}#time{font-size:62px;font-weight:700;line-height:68px;font-feature-settings:"tnum";letter-spacing:-.5px}#note{font-size:17px}
+#strip{position:relative;height:60px;margin-top:10px;flex:none}#strip div,#strip i{position:absolute;height:8px}#strip div{top:20px;left:0;right:0;border-radius:4px;background:#86aedd;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff40}#strip i{top:0;background:#b56969}.warn #strip i{background:#c9a044}
+#strip u{position:absolute;text-decoration:none;font-size:11.5px;font-weight:700;transform:translateX(-50%)}#strip s{position:absolute;top:16px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#ffd54a}
+#names{display:flex;gap:8px;height:19px;margin:0 0 9px 36px;font-size:13px;flex:none}#names div{flex:1;white-space:nowrap}#names small{font-size:12px;opacity:.9}
+#strip[hidden]+#names{margin-top:16px}
+#days{flex:1;display:flex;gap:8px;min-height:0}#axis{width:28px;position:relative;font-size:13px;flex:none}#axis span{position:absolute;left:0;transform:translateY(-50%)}#axis span:first-child{transform:none}#axis span.last{transform:translateY(-100%)}
+#clock{position:absolute;left:-14px;transform:translateY(-50%);background:#ffd960;color:#2b2005;font-weight:700;font-size:10.5px;border-radius:12px;padding:3px 5.5px;box-shadow:0 2px 4px #0006,inset 0 0 0 1px #fff0c4;z-index:5}
+.day{flex:1;position:relative;border-radius:16px;overflow:hidden;box-shadow:0 6px 14px #0000004d}.day:after{content:"";position:absolute;inset:0;border-radius:16px;box-shadow:inset 0 0 0 1px #ffffff40;pointer-events:none}
+.none{background:#ffffff1c;box-shadow:none;display:flex;align-items:center;justify-content:center;font-size:14px}.none:after{display:none}
+.b{position:absolute;left:0;right:0;border-top:1px solid #ffffff80;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;text-shadow:0 1px 2px #0005}.b:first-child{border:0}
+.b.o{background:linear-gradient(90deg,#cd9999bd,#b56969a8 45%,#8a5050b3)}.b.l{background:linear-gradient(90deg,#adc8e8bd,#86aedda8 45%,#6684a8b3)}.warn .b.o{background:linear-gradient(90deg,#d9bd74c4,#b8923ab0 45%,#8a6a28b8)}
+#now{position:absolute;left:0;right:0;height:3px;margin-top:-1.5px;background:#ffd54a;z-index:3;box-shadow:0 1px 3px #0005}
+#pick{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:9}#pick.show{display:flex}#pick div{background:#24303b;border-radius:24px 24px 0 0;padding:18px 18px 26px;width:100%;max-width:560px;max-height:80%;overflow:auto;display:grid;grid-template-columns:repeat(6,1fr);gap:7px}#pick p{grid-column:1/-1;font-size:18px;font-weight:700;margin-bottom:5px}#pick button{height:44px;border-radius:12px;background:#ffffff1a;font-size:15px;font-weight:600}#pick .sel{background:#fff;color:#231416}
 </style>
 </head>
 <body>
-<div id="status"><div id="title">Загрузка…</div><div id="big"></div><div id="sub"></div></div>
-<div id="tabs"><button class="sel"></button><button></button></div>
-<div id="day"></div>
-<button id="reload">⟳ Обновить</button>
-<div id="info" class="mute"></div>
+<div id="bg"></div>
+<header>
+<button id="queue"><b><span></span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8l8 8 8-8"/></svg></b><div id="info">загрузка</div></button>
+<div id="src"><button data-s="dtek">ДТЭК</button><button data-s="yasno">Ясно</button></div>
+<button id="reload" aria-label="Обновить"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.500"/><path d="M20 3.500v5h-5"/></svg></button>
+</header>
+<div id="card"><div id="word"></div><div id="time"></div><div id="note"></div></div>
+<div id="strip"></div><div id="names"></div><div id="days"></div>
+<div id="pick"><div></div></div>
 <script>
-const $ = id => document.getElementById(id);
-const tabs = [...document.querySelectorAll('#tabs button')];
-let data = null, selected = 0, failed = false;
-if (window.Telegram && Telegram.WebApp) { Telegram.WebApp.ready(); Telegram.WebApp.expand(); }
-
-function kyiv() {
-  const p = {};
-  new Intl.DateTimeFormat('en-CA', {timeZone:'Europe/Kiev', year:'numeric', month:'2-digit',
-    day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23'})
-    .formatToParts(new Date()).forEach(x => p[x.type] = x.value);
-  return {date:`${p.year}-${p.month}-${p.day}`, min:+p.hour * 60 + +p.minute};
-}
-const plus = (date, n) => new Date(Date.parse(date + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const API = 'https://bot.svet-kyiv.workers.dev/data', $ = id => document.getElementById(id), DAY = 1440;
+const tg = window.Telegram && Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const keep = { get(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+let data = null, failed = false, source = keep.get('source', 'dtek'), queue = keep.get('queue', '4.1');
+const FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kiev', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+function local(ms) { const p = {}; FMT.formatToParts(ms).forEach(x => p[x.type] = x.value); return { date: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute, sec: +p.second }; }
+const plus = (date, n) => new Date(Date.parse(date + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-const nice = d => d.slice(8) + '.' + d.slice(5, 7);
-const find = date => data && [data.group.today, data.group.tomorrow].find(d => d && d.date.slice(0, 10) === date);
+const hours = off => { const m = off.reduce((n, x) => n + x[1] - x[0], 0); return Math.floor(m / 60) + (m % 60 ? ',5' : '') + ' ч'; };
+function add(list, a, b) { const l = list[list.length - 1]; if (l && l[1] >= a) l[1] = Math.max(l[1], b); else list.push([a, b]); }
 
-function offs(day) {
-  if (!day || day.status !== 'ScheduleApplies') return null;
-  const out = [];
-  day.slots.filter(s => s.type === 'Definite').sort((a, b) => a.start - b.start).forEach(s => {
-    const last = out[out.length - 1];
-    if (last && last[1] >= s.start) last[1] = Math.max(last[1], s.end); else out.push([s.start, s.end]);
-  });
-  return out;
+function state(days, t) {
+  const find = d => days.find(x => x.date === d) || null, s = { today: find(t.date), next: find(plus(t.date, 1)), known: false, off: false, e: false, open: false };
+  if (!s.today) return s;
+  s.e = s.today.e;
+  if (!s.today.off) return s;
+  s.known = true;
+  const all = [], both = s.next && s.next.off, limit = both ? 2 * DAY : DAY;
+  s.today.off.forEach(x => add(all, x[0], x[1]));
+  if (both) s.next.off.forEach(x => add(all, x[0] + DAY, x[1] + DAY));
+  const x = all.find(x => x[1] > t.min);
+  s.off = !!x && x[0] <= t.min; s.end = x ? x[s.off ? 1 : 0] : limit; s.open = s.end >= limit;
+  return s;
+}
+/** Выбранный источник; если у ДТЭК на сегодня ничего нет, то Ясно. */
+function view(t) {
+  const get = k => data && data[k] && data[k].queues ? { source: k, loaded: data[k].loaded, days: data[k].queues[queue] || [] } : { source: k, loaded: 0, days: [] };
+  const a = get(source), b = get('yasno'), x = state(a.days, t), y = state(b.days, t);
+  return source === 'dtek' && !x.today && y.today ? { ...b, s: y } : { ...a, s: x };
 }
 
-function status(now) {
-  const box = $('status'), day = find(now.date), list = offs(day);
-  box.className = '';
-  if (!list) {
-    $('title').textContent = day && day.status === 'EmergencyShutdowns' ? 'Экстренные отключения' : 'Нет графика на сегодня';
-    $('big').textContent = ''; $('sub').textContent = failed ? 'Не удалось загрузить данные' : '';
-    return;
-  }
-  const next = offs(find(plus(now.date, 1)));
-  const all = list.concat((next || []).map(([a, b]) => [a + 1440, b + 1440]));
-  const known = next ? 2880 : 1440;
-  let cur = all.find(([a, b]) => a <= now.min && now.min < b);
-  const off = !!cur;
-  let end = off ? cur[1] : (all.find(([a]) => a > now.min) || [known])[0];
-  if (off) all.forEach(([a, b]) => { if (a <= end && b > end) end = b; });
-  const left = end - now.min;
-  box.className = off ? 'off' : 'on';
-  $('title').textContent = off ? 'ПО ГРАФИКУ СВЕТА НЕТ' : 'ПО ГРАФИКУ СВЕТ ЕСТЬ';
-  $('big').textContent = `${Math.floor(left / 60)} ч ${left % 60} мин`;
-  const when = end % 1440 === 0 ? '24:00' : hm(end % 1440);
-  $('sub').textContent = end >= known ? `минимум до ${when}${next ? ' завтра' : ''}, дальше графика нет`
-    : (off ? 'до включения, в ' : 'до отключения, в ') + when + (end >= 1440 ? ' завтра' : '');
-}
-
+let drawn = '';
 function render() {
-  const now = kyiv(), dates = [now.date, plus(now.date, 1)];
-  status(now);
-  tabs.forEach((t, i) => { t.textContent = (i ? 'Завтра, ' : 'Сегодня, ') + nice(dates[i]); t.className = i === selected ? 'sel' : ''; });
-  const day = find(dates[selected]), list = offs(day), y = m => m / 1440 * 624;
-  let html = '';
-  for (let h = 0; h <= 24; h += 2) html += `<div class="hour" style="top:${y(h * 60)}px"><span>${hm(h * 60)}</span></div>`;
-  if (!list) {
-    const text = day && day.status === 'WaitingForSchedule' ? 'график ещё не опубликован'
-      : day && day.status === 'EmergencyShutdowns' ? 'экстренные отключения' : 'графика нет';
-    html += `<div id="empty">${text}</div>`;
-  } else {
-    const edges = [0, ...list.flat(), 1440];
-    for (let i = 0; i < edges.length - 1; i++) {
-      const a = edges[i], b = edges[i + 1], off = i % 2 === 1;
-      if (b <= a) continue;
-      const label = off ? `${hm(a)}–${hm(b)}` : (b - a >= 90 ? 'свет есть' : '');
-      html += `<div class="block ${off ? 'off' : 'on'}" style="top:${y(a) + 1}px;height:${y(b - a) - 2}px">${label}</div>`;
-    }
-    if (selected === 0) html += `<div id="now" style="top:${y(now.min)}px"><b>${hm(now.min)}</b></div>`;
+  const ms = Date.now(), t = local(ms), v = view(t), s = v.s;
+  if (s.known && !s.open) {
+    const left = (s.end - t.min) * 60 - t.sec, h = Math.floor(left / 3600), two = n => String(n).padStart(2, '0');
+    $('time').textContent = (h ? h + ':' + two(Math.floor(left / 60) % 60) : Math.floor(left / 60)) + ':' + two(left % 60);
   }
-  $('day').innerHTML = html;
-  if (data) {
-    const at = new Date(data.fetched * 1000).toLocaleString('ru-RU', {timeZone:'Europe/Kiev', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
-    const old = Date.now() / 1000 - data.fetched > 5400;
-    $('info').textContent = (old || failed ? '⚠️ Данные могли устареть. ' : '') + 'Проверено: ' + at;
+  const key = JSON.stringify([t.date, t.min, v, queue, failed]);
+  if (key === drawn) return;
+  drawn = key;
+  document.body.className = s.e ? 'warn' : !s.known ? '' : s.off ? 'off' : 'on';
+  $('queue').querySelector('span').textContent = 'Очередь ' + queue;
+  document.querySelectorAll('#src button').forEach(b => b.className = b.dataset.s === v.source ? 'sel' : '');
+  $('info').textContent = v.loaded ? (ms - v.loaded > 54e5 ? 'данные от ' : 'обновлено ') + hm(local(v.loaded).min) : failed ? 'нет связи' : 'загрузка';
+  $('time').hidden = !s.known || s.open;
+  $('word').textContent = s.e ? 'Экстренные отключения' : !s.known ? !data && !failed ? 'Загружаю график' : failed && !data ? 'Нет связи' : 'Нет графика' : s.open ? s.off ? 'Света нет' : 'Свет есть' : s.off ? 'Включение через' : 'Отключение через';
+  const at = s.known ? (s.end >= DAY && s.end % DAY ? 'завтра ' : '') + (s.e ? '~' : 'в ') + hm(s.end % DAY || (s.open ? DAY : 0)) : '';
+  $('note').textContent = !s.known ? s.e ? 'график не действует' : failed ? 'нажмите обновить' : '' : s.open ? 'график до 24:00' + (s.end > DAY ? ' завтра' : '') : (s.off ? 'включение ' : 'отключение ') + (s.e ? 'по графику ' : '') + at;
+
+  const pc = m => m / DAY * 100;
+  $('strip').hidden = !s.known;
+  if (s.known) {
+    // время включения над полосой, отключения под ней; тесные подписи пропускаются
+    const put = (list, top) => { let last = -99; return list.map(m => { const x = Math.min(95, Math.max(5, pc(m))); if (x - last < 11) return ''; last = x; return `<u style="left:${x}%;top:${top}px">${hm(m)}</u>`; }).join(''); };
+    $('strip').innerHTML = '<div>' + s.today.off.map(x => `<i style="left:${pc(x[0])}%;width:${pc(x[1] - x[0])}%"></i>`).join('') + `</div><s style="left:${pc(t.min)}%"></s>` + put(s.today.off.map(x => x[1]).filter(m => m < DAY), 0) + put(s.today.off.map(x => x[0]).filter(m => m > 0), 35);
   }
+  $('names').innerHTML = [[s.today, 'Сегодня', 'без света '], [s.next, 'Завтра', '']].map(([d, n, w]) => `<div><b>${n}</b> <small>${d && d.off ? (d.e ? 'по графику ' : w) + hours(d.off) : ''}</small></div>`).join('');
+  const high = Math.max(200, $('days').clientHeight), px = m => m / DAY * high;
+  const day = (d, now) => {
+    if (!d || !d.off) return `<div class="day none">${d && d.e ? 'экстренные' : 'пока нет'}</div>`;
+    const e = [...new Set([0, DAY, ...d.off.flat()])].sort((a, b) => a - b);
+    return '<div class="day">' + e.slice(1).map((b, i) => {
+      const a = e[i], off = d.off.some(x => x[0] <= a && x[1] > a), size = px(b - a);
+      let shift = 0, show = size >= 16;
+      if (now >= 0 && Math.abs(px(now) - px((a + b) / 2)) < 10) {
+        const mid = px((a + b) / 2), up = px(now) - 11, down = px(now) + 11, u = up - 7 >= px(a), w = down + 7 <= px(b);
+        show = show && (u || w); shift = (u && (!w || mid < px(now)) ? up : down) - mid;
+      }
+      return `<div class="b ${off ? 'o' : 'l'}" style="top:${pc(a)}%;height:${pc(b - a)}%">${show ? `<span style="transform:translateY(${shift}px)">${hm(a)}–${hm(b)}</span>` : ''}</div>`;
+    }).join('') + (now >= 0 ? `<div id="now" style="top:${pc(now)}%"></div>` : '') + '</div>';
+  };
+  $('days').innerHTML = '<div id="axis">' + [0, 6, 12, 18, 24].map(h => `<span class="${h === 24 ? 'last' : ''}" style="top:${h / .24}%">${String(h).padStart(2, '0')}</span>`).join('') + (s.known ? `<div id="clock" style="top:${Math.max(1.5, Math.min(98.5, pc(t.min)))}%">${hm(t.min)}</div>` : '') + '</div>' + day(s.today, s.known ? t.min : -1) + day(s.next, -1);
+  if (tg && tg.setHeaderColor) try { const c = s.e ? '#43351a' : !s.known ? '#2c3640' : s.off ? '#522c30' : '#253b57'; tg.setHeaderColor(c); tg.setBackgroundColor(c); } catch (e) {}
 }
 
+let busy = false;
 async function load() {
-  try {
-    const r = await fetch('data.json?t=' + Date.now(), {cache:'no-store'});
-    if (!r.ok) throw 0;
-    data = await r.json(); failed = false;
-  } catch (e) { failed = true; }
-  render();
+  if (busy) return;
+  busy = true; $('reload').className = 'busy';
+  const pause = new Promise(r => setTimeout(r, 600));
+  try { const r = await fetch(API); if (!r.ok) throw 0; data = await r.json(); failed = false; } catch (e) { failed = true; }
+  render(); await pause;
+  busy = false; $('reload').className = '';
 }
-tabs.forEach((t, i) => t.onclick = () => { selected = i; render(); });
-$('reload').onclick = async () => {
-  const b = $('reload');
-  b.disabled = true; b.textContent = 'Обновляю…';
-  await Promise.all([load(), new Promise(r => setTimeout(r, 700))]);
-  b.textContent = failed ? '⚠️ Не получилось' : '✓ Обновлено';
-  setTimeout(() => { b.disabled = false; b.textContent = '⟳ Обновить'; }, 1500);
+$('reload').onclick = load;
+document.querySelectorAll('#src button').forEach(b => b.onclick = () => { source = b.dataset.s; keep.set('source', source); drawn = ''; render(); });
+$('queue').onclick = () => {
+  const all = [...new Set(['dtek', 'yasno'].flatMap(k => data && data[k] && data[k].queues ? Object.keys(data[k].queues) : []))], n = q => q.split('.').reduce((s, x) => s * 100 + +x, 0);
+  if (!all.length) return;
+  $('pick').firstElementChild.innerHTML = '<p>Ваша очередь</p>' + all.filter(q => /^[\d.]+$/.test(q)).sort((a, b) => n(a) - n(b)).map(q => `<button class="${q === queue ? 'sel' : ''}">${q}</button>`).join('');
+  $('pick').className = 'show';
 };
+$('pick').onclick = e => { if (e.target.tagName === 'BUTTON') { queue = e.target.textContent; keep.set('queue', queue); render(); } else if (e.target !== $('pick')) return; $('pick').className = ''; };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
-setInterval(render, 15000);
-load();
+addEventListener('resize', () => { drawn = ''; render(); });
+setInterval(render, 250); setInterval(() => { if (!document.hidden) load(); }, 300000);
+render(); load();
 </script>
 </body>
 </html>
