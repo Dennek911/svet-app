@@ -21,6 +21,7 @@ header{display:flex;align-items:center}
 [hidden]{display:none!important}
 #card{flex:none;margin-top:12px;border-radius:24px;padding:16px 20px;background:linear-gradient(135deg,#ffffff4d,#ffffff17 55%,#ffffff26);box-shadow:0 8px 18px #0000004d,inset 0 1.5px 0 #ffffff99,inset 0 0 0 1px #ffffff40}
 .warn #card{background:linear-gradient(135deg,#f1dfa5,#dcb84f 55%,#c9a743);color:#231d0c;box-shadow:0 8px 18px #0005,inset 0 0 0 1px #fff6}
+#say{display:flex;align-items:center;gap:12px;flex:none;width:100%;margin-top:12px;border-radius:18px;padding:10px 14px;background:#ffffff24;box-shadow:inset 0 0 0 1px #ffd54a99;font-size:14px;line-height:19px;text-align:left}#say div{flex:1;min-width:0}#say span{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}#say.open span{-webkit-line-clamp:30}#say.open .more{transform:rotate(180deg)}#say svg{flex:none}
 #word{font-size:20px;font-weight:700}#time{font-size:62px;font-weight:700;line-height:68px;font-feature-settings:"tnum";letter-spacing:-.5px}#note{font-size:17px}
 #strip{position:relative;height:60px;margin-top:10px;flex:none}#strip div,#strip i{position:absolute;height:8px}#strip div{top:20px;left:0;right:0;border-radius:4px;background:#86aedd;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff40}#strip i{top:0;background:#b56969}.warn #strip i{background:#c9a044}
 #strip u{position:absolute;text-decoration:none;font-size:11.5px;font-weight:700;transform:translateX(-50%)}#strip s{position:absolute;top:16px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#ffd54a}
@@ -43,6 +44,7 @@ header{display:flex;align-items:center}
 <div id="src"><button data-s="dtek">ДТЭК</button><button data-s="yasno">Ясно</button></div>
 <button id="reload" aria-label="Обновить"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.500"/><path d="M20 3.500v5h-5"/></svg></button>
 </header>
+<button id="say" hidden><svg width="26" height="26" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#ffd54a"/><path d="M12 6v7M12 17v.1" stroke="#2b2005" stroke-width="2.6" stroke-linecap="round"/></svg><div><b>Сообщение ДТЭК</b><span></span></div><svg class="more" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9l8 8 8-8"/></svg></button>
 <div id="card"><div id="word"></div><div id="time"></div><div id="note"></div></div>
 <div id="strip"></div><div id="names"></div><div id="days"></div>
 <div id="pick"><div></div></div>
@@ -86,13 +88,15 @@ function render() {
     const left = (s.end - t.min) * 60 - t.sec, h = Math.floor(left / 3600), two = n => String(n).padStart(2, '0');
     $('time').textContent = (h ? h + ':' + two(Math.floor(left / 60) % 60) : Math.floor(left / 60)) + ':' + two(left % 60);
   }
-  const key = JSON.stringify([t.date, t.min, v, queue, failed]);
+  const said = v.source === 'dtek' && !s.e && data && data.dtek && data.dtek.note || '';
+  const key = JSON.stringify([t.date, t.min, v, queue, failed, said]);
   if (key === drawn) return;
   drawn = key;
   document.body.className = s.e ? 'warn' : !s.known ? '' : s.off ? 'off' : 'on';
   $('queue').querySelector('span').textContent = 'Очередь ' + queue;
   document.querySelectorAll('#src button').forEach(b => b.className = b.dataset.s === v.source ? 'sel' : '');
   $('info').textContent = v.loaded ? (ms - v.loaded > 54e5 ? 'данные от ' : 'обновлено ') + hm(local(v.loaded).min) : failed ? 'нет связи' : 'загрузка';
+  $('say').hidden = !said; $('say').querySelector('span').textContent = said;
   $('time').hidden = !s.known || s.open;
   $('word').textContent = s.e ? 'Экстренные отключения' : !s.known ? !data && !failed ? 'Загружаю график' : failed && !data ? 'Нет связи' : 'Нет графика' : s.open ? s.off ? 'Света нет' : 'Свет есть' : s.off ? 'Включение через' : 'Отключение через';
   const at = s.known ? (s.end >= DAY && s.end % DAY ? 'завтра ' : '') + (s.e ? '~' : 'в ') + hm(s.end % DAY || (s.open ? DAY : 0)) : '';
@@ -134,6 +138,7 @@ async function load() {
   busy = false; $('reload').className = '';
 }
 $('reload').onclick = load;
+$('say').onclick = () => { $('say').classList.toggle('open'); drawn = ''; render(); };
 document.querySelectorAll('#src button').forEach(b => b.onclick = () => { source = b.dataset.s; keep.set('source', source); drawn = ''; render(); });
 $('queue').onclick = () => {
   const all = [...new Set(['dtek', 'yasno'].flatMap(k => data && data[k] && data[k].queues ? Object.keys(data[k].queues) : []))], n = q => q.split('.').reduce((s, x) => s * 100 + +x, 0);
