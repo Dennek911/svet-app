@@ -22,7 +22,7 @@ header{display:flex;align-items:center}
 #card{flex:none;margin-top:12px;border-radius:24px;padding:16px 20px;background:linear-gradient(135deg,#ffffff4d,#ffffff17 55%,#ffffff26);box-shadow:0 8px 18px #0000004d,inset 0 1.5px 0 #ffffff99,inset 0 0 0 1px #ffffff40}
 .warn #card{background:linear-gradient(135deg,#f1dfa5,#dcb84f 55%,#c9a743);color:#231d0c;box-shadow:0 8px 18px #0005,inset 0 0 0 1px #fff6}
 #say{display:flex;align-items:center;gap:12px;flex:none;width:100%;margin-top:12px;border-radius:18px;padding:10px 14px;background:#ffffff24;box-shadow:inset 0 0 0 1px #ffd54a99;font-size:14px;line-height:19px;text-align:left}#say div{flex:1;min-width:0}#say span{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}#say.open span{-webkit-line-clamp:30}#say.open .more{transform:rotate(180deg)}#say svg{flex:none}
-#word{font-size:20px;font-weight:700}#time{font-size:62px;font-weight:700;line-height:68px;font-feature-settings:"tnum";letter-spacing:-.5px}#note{font-size:17px}
+#word{font-size:20px;font-weight:700}#time{font-size:62px;font-weight:700;line-height:68px;font-feature-settings:"tnum";letter-spacing:-.5px;width:max-content;max-width:100%;cursor:pointer;white-space:nowrap}#time i{font-style:normal;font-size:.42em;line-height:0;letter-spacing:0;margin:0 .48em 0 .2em}#time i.one{margin-left:.12em}#time i:last-child{margin-right:0}#note{font-size:17px}
 #strip{position:relative;height:60px;margin-top:10px;flex:none}#strip div,#strip i{position:absolute;height:8px}#strip div{top:20px;left:0;right:0;border-radius:4px;background:#86aedd;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff40}#strip i{top:0;background:#b56969}.warn #strip i{background:#c9a044}
 #strip u{position:absolute;text-decoration:none;font-size:11.5px;font-weight:700;transform:translateX(-50%)}#strip s{position:absolute;top:16px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#ffd54a}
 #names{display:flex;gap:8px;height:19px;margin:0 0 9px 36px;font-size:13px;flex:none}#names div{flex:1;white-space:nowrap}#names small{font-size:12px;opacity:.9}
@@ -53,7 +53,7 @@ const API = 'https://bot.svet-kyiv.workers.dev/data', $ = id => document.getElem
 const tg = window.Telegram && Telegram.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 const keep = { get(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
-let data = null, failed = false, source = keep.get('source', 'dtek'), queue = keep.get('queue', '4.1');
+let data = null, failed = false, source = keep.get('source', 'dtek'), queue = keep.get('queue', '4.1'), seconds = keep.get('seconds', '') === '1';
 const FMT = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Kiev', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
 function local(ms) { const p = {}; FMT.formatToParts(ms).forEach(x => p[x.type] = x.value); return { date: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute, sec: +p.second }; }
 const plus = (date, n) => new Date(Date.parse(date + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
@@ -81,12 +81,15 @@ function view(t) {
   return source === 'dtek' && !x.today && y.today ? { ...b, s: y } : { ...a, s: x };
 }
 
-let drawn = '';
+let drawn = '', shownTime = '';
 function render() {
   const ms = Date.now(), t = local(ms), v = view(t), s = v.s;
   if (s.known && !s.open) {
-    const left = (s.end - t.min) * 60 - t.sec, h = Math.floor(left / 3600), two = n => String(n).padStart(2, '0');
-    $('time').textContent = (h ? h + ':' + two(Math.floor(left / 60) % 60) : Math.floor(left / 60)) + ':' + two(left % 60);
+    // без секунд начатая минута считается целой; последние десять минут секунды видны всегда
+    const left = (s.end - t.min) * 60 - t.sec, h = Math.floor(left / 3600), two = n => String(n).padStart(2, '0'), m = Math.ceil(left / 60);
+    const part = (n, w) => `${n}<i${n % 10 === 1 ? ' class="one"' : ''}>${w}</i>`;
+    const text = seconds || left <= 600 ? (h ? h + ':' + two(Math.floor(left / 60) % 60) : two(Math.floor(left / 60))) + ':' + two(left % 60) : (m >= 60 ? part(Math.floor(m / 60), 'ч') : '') + part(m % 60, 'мин');
+    if (text !== shownTime) { shownTime = text; $('time').innerHTML = text; }
   }
   const said = v.source === 'dtek' && !s.e && data && data.dtek && data.dtek.note || '';
   const key = JSON.stringify([t.date, t.min, v, queue, failed, said]);
@@ -100,7 +103,7 @@ function render() {
   $('time').hidden = !s.known || s.open;
   $('word').textContent = s.e ? 'Экстренные отключения' : !s.known ? !data && !failed ? 'Загружаю график' : failed && !data ? 'Нет связи' : 'Нет графика' : s.open ? s.off ? 'Света нет' : 'Свет есть' : s.off ? 'Включение через' : 'Отключение через';
   const at = s.known ? (s.end >= DAY && s.end % DAY ? 'завтра ' : '') + (s.e ? '~' : 'в ') + hm(s.end % DAY || (s.open ? DAY : 0)) : '';
-  $('note').textContent = !s.known ? s.e ? 'график не действует' : failed ? 'нажмите обновить' : '' : s.open ? 'график до 24:00' + (s.end > DAY ? ' завтра' : '') : (s.off ? 'включение ' : 'отключение ') + (s.e ? 'по графику ' : '') + at;
+  $('note').textContent = !s.known ? s.e ? 'график не действует' : failed ? 'нажмите обновить' : '' : s.open ? 'график до 24:00' + (s.end > DAY ? ' завтра' : '') : (s.e ? (s.off ? 'включение' : 'отключение') + ' по графику ' : '') + at;
 
   const pc = m => m / DAY * 100;
   $('strip').hidden = !s.known;
@@ -138,6 +141,7 @@ async function load() {
   busy = false; $('reload').className = '';
 }
 $('reload').onclick = load;
+$('time').onclick = () => { seconds = !seconds; keep.set('seconds', seconds ? '1' : ''); render(); };
 $('say').onclick = () => { $('say').classList.toggle('open'); drawn = ''; render(); };
 document.querySelectorAll('#src button').forEach(b => b.onclick = () => { source = b.dataset.s; keep.set('source', source); drawn = ''; render(); });
 $('queue').onclick = () => {
